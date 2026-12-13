@@ -37,14 +37,31 @@ Works with **ZHA** (siren entities) and **Zigbee2MQTT** (IAS warning commands ov
 
 ## Install
 
-1. Copy `custom_components/heiman_alarm` into your Home Assistant `config/custom_components/` folder. If you use HACS, you can add this repo as a custom repository of type *Integration* instead.
+### Option A: HACS (recommended)
+
+[![Open your Home Assistant instance and open this repository inside HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=digitui&repository=heiman-alarm&category=integration)
+
+1. Click the button above. Or, by hand: in Home Assistant open **HACS → ⋮ (top right) → Custom repositories**, paste `https://github.com/digitui/heiman-alarm`, choose type **Integration**, and click **Add**.
+2. Search HACS for **Heiman Linked Alarms**, open it and click **Download**.
+3. Restart Home Assistant.
+
+HACS will tell you when a new version is released.
+
+### Option B: Manual
+
+1. Download the [latest release](https://github.com/digitui/heiman-alarm/releases/latest) and copy `custom_components/heiman_alarm` into your Home Assistant `config/custom_components/` folder.
 2. Restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration → Heiman Linked Alarms**.
-4. Fill in the form:
+
+### Set up a group
+
+[![Open your Home Assistant instance and start setting up the integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=heiman_alarm)
+
+1. Go to **Settings → Devices & services → Add integration → Heiman Linked Alarms**, or click the button above.
+2. Fill in the form:
    - **Detectors:** the smoke/CO/gas binary sensors of your Heiman alarms.
    - **Sounders (ZHA):** the `siren.*` entities. Most Heiman detectors and the HS2WD sounder expose one under ZHA. Any `switch.*` works too, e.g. a relay driving a bell.
    - **Zigbee2MQTT sounders:** the Z2M *friendly names* of devices that support the `warning` command. The integration publishes to `zigbee2mqtt/<name>/set`.
-5. You can create more than one group, e.g. "Upstairs" and "Garage". Use **Configure** on a group to change its members later.
+3. You can create more than one group, e.g. "Upstairs" and "Garage". Use **Configure** on a group to change its members later.
 
 > **Zigbee2MQTT tip:** Open the device in the Z2M frontend → *Exposes*. If you see a `warning` control, that device can be used as a sounder. Some basic Heiman detectors (e.g. some HS1SA firmwares) can't be made to sound remotely. In that case, add a Heiman HS2WD siren, or any other siren, to the group.
 
