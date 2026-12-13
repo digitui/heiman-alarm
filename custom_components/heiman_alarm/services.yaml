@@ -1,0 +1,21 @@
+silence:
+  fields:
+    entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: heiman_alarm
+test:
+  fields:
+    entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: heiman_alarm
+trigger:
+  fields:
+    entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: heiman_alarm

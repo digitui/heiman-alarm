@@ -1,0 +1,102 @@
+# Heiman Linked Alarms for Home Assistant
+
+> [!WARNING]
+> **Not a safety device. For educational purposes only. Use at your own risk.**
+> This project is an experiment in Home Assistant automation. It must **not** be relied on to protect life or property, and it is not a substitute for certified, properly installed and interlinked smoke/CO alarms. Home Assistant, Zigbee, MQTT, Wi-Fi, power or this code can fail at any time, without warning. The software is provided "as is", without warranty of any kind, and the authors accept no liability for any loss, damage, injury or death arising from its use.
+
+Interconnects Heiman Zigbee smoke, CO, gas and heat alarms through Home Assistant. When any detector goes off, every other linked sounder goes off too, the way hard-wired interlinked alarms work. It also includes a dashboard card that shows every alarm at a glance.
+
+Works with **ZHA** (siren entities) and **Zigbee2MQTT** (IAS warning commands over MQTT). You can mix both in one group.
+
+## What you get
+
+**Linking engine**
+- When a detector goes into alarm, it sounds every other sounder in the group. By default it skips the detector that went off, because that one is already sounding.
+- Sounders keep being re-triggered for as long as any detector still reports smoke, so the alarm never times out while there's still a fire.
+- When every detector clears, all sounders are silenced automatically (you can turn this off).
+- **Silence** stops everything until a *new* detector goes off.
+- **Test** sounds every sounder for a few seconds.
+- The **Linking enabled** switch lets you pause linking, e.g. while cooking. The group still *reports* the alarm while linking is paused; it just doesn't set off the other sounders. If you turn linking back on while smoke is still detected, everything sounds.
+- On startup, the integration picks up any alarm that is already active.
+
+**Entities per group**
+
+| Entity | Purpose |
+|---|---|
+| `binary_sensor.<group>` | On while any detector is in alarm. Its attributes list who triggered it, whether it's sounding, etc. |
+| `button.<group>_silence` | Silence all sounders |
+| `button.<group>_test` | Short test of all sounders |
+| `switch.<group>_linking_enabled` | Pause/resume linking (remembered across restarts) |
+
+**Services:** `heiman_alarm.silence`, `heiman_alarm.test` and `heiman_alarm.trigger`. Each one optionally takes an `entry_id`; without it, the action applies to every group.
+
+**Events** you can use for phone notifications:
+- `heiman_alarm_triggered` (includes `source`, `source_name`, `triggered_by`)
+- `heiman_alarm_silenced`
+- `heiman_alarm_cleared`
+
+## Install
+
+1. Copy `custom_components/heiman_alarm` into your Home Assistant `config/custom_components/` folder. If you use HACS, you can add this repo as a custom repository of type *Integration* instead.
+2. Restart Home Assistant.
+3. Go to **Settings → Devices & services → Add integration → Heiman Linked Alarms**.
+4. Fill in the form:
+   - **Detectors:** the smoke/CO/gas binary sensors of your Heiman alarms.
+   - **Sounders (ZHA):** the `siren.*` entities. Most Heiman detectors and the HS2WD sounder expose one under ZHA. Any `switch.*` works too, e.g. a relay driving a bell.
+   - **Zigbee2MQTT sounders:** the Z2M *friendly names* of devices that support the `warning` command. The integration publishes to `zigbee2mqtt/<name>/set`.
+5. You can create more than one group, e.g. "Upstairs" and "Garage". Use **Configure** on a group to change its members later.
+
+> **Zigbee2MQTT tip:** Open the device in the Z2M frontend → *Exposes*. If you see a `warning` control, that device can be used as a sounder. Some basic Heiman detectors (e.g. some HS1SA firmwares) can't be made to sound remotely. In that case, add a Heiman HS2WD siren, or any other siren, to the group.
+
+## The card
+
+![Card preview](docs/card-preview.png)
+
+The card loads automatically; you don't need to add a resource. Edit a dashboard → **Add card** → search for **Heiman Linked Alarms**, or use YAML:
+
+```yaml
+type: custom:heiman-alarm-card
+title: Smoke alarms
+# all optional:
+groups:                     # defaults to every group
+  - binary_sensor.house_smoke_alarms
+show_battery: true          # battery % from each detector's device
+show_sounders: true
+confirm_test: true          # ask before sounding a test
+```
+
+For each group, the card shows:
+- the overall state: all clear / ALARM / silenced / testing / linking off
+- every detector, with its area, battery level, whether it's clear or has detected smoke, and whether it's offline
+- which sounders are currently sounding
+- when the group last triggered, and which detector set it off
+- **Silence** and **Test** buttons, and a linking on/off toggle
+
+Tap any row to open that entity's more-info dialog.
+
+If the card doesn't appear, add the resource manually: **Settings → Dashboards → ⋮ → Resources → Add** `/heiman_alarm/heiman-alarm-card.js` as a *JavaScript module*.
+
+## Example: phone notification
+
+```yaml
+automation:
+  - alias: Smoke alarm notification
+    triggers:
+      - trigger: event
+        event_type: heiman_alarm_triggered
+    actions:
+      - action: notify.mobile_app_your_phone
+        data:
+          title: "🔥 Smoke alarm"
+          message: "{{ trigger.event.data.source_name or 'Manual trigger' }} has gone off"
+          data:
+            push:
+              sound:
+                name: default
+                critical: 1
+                volume: 1.0
+```
+
+## Disclaimer
+
+**This is not a safety system and is for educational purposes only. You use it entirely at your own risk.** Do not rely on it to warn you of fire, smoke, gas or carbon monoxide. Always keep certified smoke and CO alarms installed, interconnected and maintained as required by local regulations and the manufacturer, and test them regularly using their own test buttons. This software comes with no warranty, and the authors are not liable for any outcome of its use.
