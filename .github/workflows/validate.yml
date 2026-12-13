@@ -13,8 +13,8 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Not in the home-assistant/brands repo; not needed for custom repositories
-          ignore: brands
+          # brands/license are only required for the default HACS store, not custom repositories
+          ignore: brands license
 
   hassfest:
     name: Hassfest
