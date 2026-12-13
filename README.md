@@ -1,5 +1,7 @@
 # Heiman Linked Alarms for Home Assistant
 
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/digitui)
+
 > [!WARNING]
 > **Not a safety device. For educational purposes only. Use at your own risk.**
 > This project is an experiment in Home Assistant automation. It must **not** be relied on to protect life or property, and it is not a substitute for certified, properly installed and interlinked smoke/CO alarms. Home Assistant, Zigbee, MQTT, Wi-Fi, power or this code can fail at any time, without warning. The software is provided "as is", without warranty of any kind, and the authors accept no liability for any loss, damage, injury or death arising from its use.
@@ -117,3 +119,9 @@ automation:
 ## Disclaimer
 
 **This is not a safety system and is for educational purposes only. You use it entirely at your own risk.** Do not rely on it to warn you of fire, smoke, gas or carbon monoxide. Always keep certified smoke and CO alarms installed, interconnected and maintained as required by local regulations and the manufacturer, and test them regularly using their own test buttons. This software comes with no warranty, and the authors are not liable for any outcome of its use.
+
+## Support
+
+If you find this useful, you can [buy me a coffee](https://buymeacoffee.com/digitui) ☕
+
+<a href="https://buymeacoffee.com/digitui"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="45"></a>
