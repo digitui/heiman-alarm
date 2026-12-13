@@ -69,7 +69,7 @@ HACS will tell you when a new version is released.
 
 ## The card
 
-![Card preview](docs/card-preview.png)
+<img src="docs/card-preview.png" alt="Heiman Linked Alarms card" width="420">
 
 The card loads automatically; you don't need to add a resource. Edit a dashboard → **Add card** → search for **Heiman Linked Alarms**, or use YAML:
 
