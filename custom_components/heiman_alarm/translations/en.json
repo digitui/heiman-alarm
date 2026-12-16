@@ -7,7 +7,7 @@
         "data": {
           "name": "Group name",
           "trigger_entities": "Detectors (smoke / CO / gas / heat sensors)",
-          "siren_entities": "Sounders (siren or switch entities, e.g. ZHA)",
+          "siren_entities": "Sounders (sirens, switches or scripts)",
           "z2m_devices": "Zigbee2MQTT sounders (friendly names)",
           "z2m_base_topic": "Zigbee2MQTT base topic",
           "z2m_mode": "Zigbee2MQTT warning mode",
@@ -18,7 +18,7 @@
         },
         "data_description": {
           "trigger_entities": "Binary sensors that turn on when a detector is in alarm.",
-          "siren_entities": "With ZHA, most Heiman detectors and the HS2WD sounder show up as a siren entity.",
+          "siren_entities": "With ZHA, most Heiman detectors and the HS2WD sounder show up as a siren entity. To use an Alexa or Google speaker, pick a script that makes it announce (the script receives kind, group, source_name and duration).",
           "z2m_devices": "With Zigbee2MQTT, enter each device's friendly name. A warning command is published to BASE_TOPIC/NAME/set (e.g. zigbee2mqtt/Hallway Smoke/set).",
           "duration": "Sounders are re-triggered just before this runs out, for as long as smoke is still detected.",
           "skip_source": "The detector that went off is already sounding on its own."
@@ -36,7 +36,7 @@
         "title": "Linked alarm settings",
         "data": {
           "trigger_entities": "Detectors (smoke / CO / gas / heat sensors)",
-          "siren_entities": "Sounders (siren or switch entities, e.g. ZHA)",
+          "siren_entities": "Sounders (sirens, switches or scripts)",
           "z2m_devices": "Zigbee2MQTT sounders (friendly names)",
           "z2m_base_topic": "Zigbee2MQTT base topic",
           "z2m_mode": "Zigbee2MQTT warning mode",

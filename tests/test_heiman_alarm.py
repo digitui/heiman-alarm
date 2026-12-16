@@ -225,3 +225,28 @@ async def test_card_is_served(hass: HomeAssistant, hass_client) -> None:
     resp = await client.get("/heiman_alarm/heiman-alarm-card.js")
     assert resp.status == 200
     assert "heiman-alarm-card" in await resp.text()
+
+
+async def test_script_sounder(hass: HomeAssistant) -> None:
+    """A script (e.g. an Alexa announcement) can be used as a sounder."""
+    _setup_devices(hass)
+    hass.states.async_set("script.alexa_smoke_announce", "off")
+    async_mock_service(hass, "siren", "turn_on")
+    async_mock_service(hass, "siren", "turn_off")
+    script_on = async_mock_service(hass, "script", "turn_on")
+    script_off = async_mock_service(hass, "script", "turn_off")
+    await _setup_entry(hass, siren_entities=["siren.hallway_siren", "script.alexa_smoke_announce"])
+
+    await hass.services.async_call("button", "press", {"entity_id": "button.house_alarms_test"}, blocking=True)
+    await hass.async_block_till_done()
+    assert len(script_on) == 1
+    assert script_on[0].data["entity_id"] == "script.alexa_smoke_announce"
+    assert script_on[0].data["variables"]["kind"] == "test"
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=6))
+    await hass.async_block_till_done()
+    assert len(script_off) == 1
+
+    hass.states.async_set("binary_sensor.kitchen_smoke", "on", {"device_class": "smoke", "friendly_name": "Kitchen Smoke"})
+    await hass.async_block_till_done()
+    v = script_on[-1].data["variables"]
+    assert v["kind"] == "alarm" and v["source"] == "binary_sensor.kitchen_smoke" and v["source_name"] == "Kitchen Smoke"

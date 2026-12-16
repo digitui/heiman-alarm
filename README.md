@@ -61,11 +61,63 @@ HACS will tell you when a new version is released.
 1. Go to **Settings → Devices & services → Add integration → Heiman Linked Alarms**, or click the button above.
 2. Fill in the form:
    - **Detectors:** the smoke/CO/gas binary sensors of your Heiman alarms.
-   - **Sounders (ZHA):** the `siren.*` entities. Most Heiman detectors and the HS2WD sounder expose one under ZHA. Any `switch.*` works too, e.g. a relay driving a bell.
+   - **Sounders:** the `siren.*` entities. Most Heiman detectors and the HS2WD sounder expose one under ZHA. Any `switch.*` works too, e.g. a relay driving a bell. You can also use a `script.*`, e.g. to make an Alexa or Google speaker announce; see below.
    - **Zigbee2MQTT sounders:** the Z2M *friendly names* of devices that support the `warning` command. The integration publishes to `zigbee2mqtt/<name>/set`.
 3. You can create more than one group, e.g. "Upstairs" and "Garage". Use **Configure** on a group to change its members later.
 
 > **Zigbee2MQTT tip:** Open the device in the Z2M frontend → *Exposes*. If you see a `warning` control, that device can be used as a sounder. Some basic Heiman detectors (e.g. some HS1SA firmwares) can't be made to sound remotely. In that case, add a Heiman HS2WD siren, or any other siren, to the group.
+
+## Using an Alexa or Google speaker as a sounder
+
+Smart speakers can't be sirens in Home Assistant, and a switch such as an Echo's *Do not disturb* switch makes no sound when it's turned on. Instead, make a **script** that makes the speaker announce, and add that script to the group's **Sounders**.
+
+The script gets these variables:
+- `kind`: `alarm` or `test`
+- `group`
+- `source_name`: the detector that went off
+- `duration`
+
+While smoke is still detected, the script is run again every *duration* seconds, so the announcement repeats.
+
+**Alexa** (needs the [Alexa Media Player](https://github.com/alandtse/alexa_media_player) integration):
+
+```yaml
+script:
+  alexa_smoke_announce:
+    alias: Alexa smoke announcement
+    mode: restart
+    sequence:
+      - action: notify.alexa_media
+        data:
+          target:
+            - media_player.kitchen_echo     # your Echo(s)
+          data:
+            type: announce
+          message: >-
+            {% if kind == 'test' %}
+              This is a test of the smoke alarms.
+            {% else %}
+              Warning! Smoke detected in {{ source_name }}. Please leave the house.
+            {% endif %}
+```
+
+**Google / Nest speakers:**
+
+```yaml
+script:
+  google_smoke_announce:
+    alias: Google smoke announcement
+    mode: restart
+    sequence:
+      - action: tts.speak
+        target:
+          entity_id: tts.google_translate_en_com
+        data:
+          media_player_entity_id: media_player.kitchen_speaker
+          message: >-
+            {{ 'This is a test of the smoke alarms.' if kind == 'test'
+               else 'Warning! Smoke detected in ' ~ source_name ~ '. Please leave the house.' }}
+```
 
 ## The card
 

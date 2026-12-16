@@ -233,7 +233,9 @@ class HeimanAlarmGroup:
             return
         self.testing = True
         self._notify()
-        await self._async_sound(exclude_source=None, duration=self.test_duration, rearm=False)
+        await self._async_sound(
+            exclude_source=None, duration=self.test_duration, rearm=False, kind="test"
+        )
 
         async def _end(_now: Any) -> None:
             self._test_unsub = None
@@ -295,6 +297,7 @@ class HeimanAlarmGroup:
         exclude_source: str | None,
         duration: int | None = None,
         rearm: bool = True,
+        kind: str = "alarm",
     ) -> None:
         duration = duration or self.duration
         src_device = self._device_of(exclude_source) if self.skip_source else None
@@ -308,7 +311,7 @@ class HeimanAlarmGroup:
         for entity_id in self.sirens:
             if src_device and (dev := self._device_of(entity_id)) and dev.id == src_device.id:
                 continue
-            calls.append(self._sound_entity(entity_id, duration))
+            calls.append(self._sound_entity(entity_id, duration, kind, exclude_source))
         for name in self.z2m_devices:
             if name.lower() in src_names:
                 continue
@@ -331,9 +334,22 @@ class HeimanAlarmGroup:
             if isinstance(res, Exception):
                 _LOGGER.error("%s: failed to stop an alarm: %s", self.name, res)
 
-    async def _sound_entity(self, entity_id: str, duration: int) -> None:
+    async def _sound_entity(
+        self, entity_id: str, duration: int, kind: str = "alarm", source: str | None = None
+    ) -> None:
         domain = entity_id.split(".", 1)[0]
         data: dict[str, Any] = {ATTR_ENTITY_ID: entity_id}
+        if domain == "script":
+            # Scripts let anything be a sounder, e.g. an Alexa / Google announcement.
+            data["variables"] = {
+                "kind": kind,  # "alarm" or "test"
+                "group": self.name,
+                "source": source or self.last_source,
+                "source_name": self._friendly(source or self.last_source),
+                "duration": duration,
+            }
+            await self.hass.services.async_call("script", "turn_on", data, blocking=True)
+            return
         if domain == "siren":
             state = self.hass.states.get(entity_id)
             features = state.attributes.get(ATTR_SUPPORTED_FEATURES, 0) if state else 0

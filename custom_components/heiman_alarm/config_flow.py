@@ -52,7 +52,7 @@ def _schema(defaults: dict[str, Any], include_name: bool) -> vol.Schema:
                 )
             ),
             vol.Optional(CONF_SIRENS, default=defaults.get(CONF_SIRENS, [])): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain=["siren", "switch"], multiple=True)
+                selector.EntitySelectorConfig(domain=["siren", "switch", "script"], multiple=True)
             ),
             vol.Optional(CONF_Z2M_DEVICES, default=defaults.get(CONF_Z2M_DEVICES, [])): selector.TextSelector(
                 selector.TextSelectorConfig(multiple=True)
