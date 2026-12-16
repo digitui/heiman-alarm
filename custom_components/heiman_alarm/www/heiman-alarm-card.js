@@ -17,7 +17,7 @@
  *   confirm_test: true         # optional - ask before sounding a test
  */
 
-const CARD_VERSION = "1.0.0";
+const CARD_VERSION = "1.0.2";
 
 const STATUS = {
   alarm: { label: "ALARM", color: "var(--error-color, #db4437)", icon: "mdi:fire-alert" },

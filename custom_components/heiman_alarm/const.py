@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 DOMAIN = "heiman_alarm"
-VERSION = "1.0.0"
+VERSION = "1.0.2"
 
 PLATFORMS = ["binary_sensor", "button", "switch"]
 
