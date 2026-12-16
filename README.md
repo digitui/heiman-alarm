@@ -120,6 +120,22 @@ automation:
 
 **This is not a safety system and is for educational purposes only. You use it entirely at your own risk.** Do not rely on it to warn you of fire, smoke, gas or carbon monoxide. Always keep certified smoke and CO alarms installed, interconnected and maintained as required by local regulations and the manufacturer, and test them regularly using their own test buttons. This software comes with no warranty, and the authors are not liable for any outcome of its use.
 
+## Releasing (maintainers)
+
+Releases are made by a GitHub Actions workflow, so the version number is always the same everywhere:
+
+1. Go to **Actions → Release → Run workflow**.
+2. Choose **patch**, **minor** or **major**, or type an exact version. You can also add notes and tick *pre-release*.
+3. Click **Run workflow**.
+
+The workflow then:
+- sets the new version in `manifest.json`, `const.py` and the card
+- runs the tests
+- commits the change and tags `vX.Y.Z`
+- publishes a GitHub release with auto-generated notes, the disclaimer and a `heiman_alarm.zip` download
+
+HACS then offers the new version to everyone who installed it.
+
 ## Support
 
 If you find this useful, you can [buy me a coffee](https://buymeacoffee.com/digitui) ☕

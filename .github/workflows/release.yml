@@ -1,0 +1,137 @@
+name: Release
+
+# Run from GitHub: Actions -> Release -> Run workflow.
+# Bumps the version everywhere it lives, runs the tests, commits, tags,
+# and publishes a GitHub release (HACS picks it up as an update).
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump (ignored if an exact version is given below)"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      version:
+        description: "Exact version, e.g. 1.2.0 (optional)"
+        type: string
+        required: false
+      notes:
+        description: "Extra release notes shown above the change list (optional)"
+        type: string
+        required: false
+      prerelease:
+        description: "Mark as pre-release (HACS only offers it to users who enable beta)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Work out version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          if [ -n "${INPUT_VERSION// /}" ]; then
+            NEW="${INPUT_VERSION#v}"
+          else
+            # Start from the highest of: latest vX.Y.Z tag, manifest version
+            LATEST_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sed 's/^v//' | sort -V | tail -1)
+            MANIFEST=$(jq -r .version custom_components/heiman_alarm/manifest.json)
+            BASE=$(printf '%s\n%s\n' "${LATEST_TAG:-0.0.0}" "$MANIFEST" | sort -V | tail -1)
+            IFS=. read -r MA MI PA <<< "$BASE"
+            case "$BUMP" in
+              major) MA=$((MA+1)); MI=0; PA=0 ;;
+              minor) MI=$((MI+1)); PA=0 ;;
+              *)     PA=$((PA+1)) ;;
+            esac
+            NEW="$MA.$MI.$PA"
+          fi
+          if ! [[ "$NEW" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::'$NEW' is not a valid version (expected e.g. 1.2.3)"; exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$NEW" >/dev/null; then
+            echo "::error::Tag v$NEW already exists"; exit 1
+          fi
+          echo "version=$NEW" >> "$GITHUB_OUTPUT"
+          echo "Releasing v$NEW"
+
+      - name: Set version in files
+        env:
+          V: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          C=custom_components/heiman_alarm
+          sed -i -E "s/\"version\": \"[^\"]*\"/\"version\": \"$V\"/" $C/manifest.json
+          sed -i -E "s/^VERSION = \".*\"/VERSION = \"$V\"/" $C/const.py
+          sed -i -E "s/^const CARD_VERSION = \".*\";/const CARD_VERSION = \"$V\";/" $C/www/heiman-alarm-card.js
+          # Make sure every place really changed
+          grep -q "\"version\": \"$V\"" $C/manifest.json
+          grep -q "^VERSION = \"$V\"" $C/const.py
+          grep -q "^const CARD_VERSION = \"$V\";" $C/www/heiman-alarm-card.js
+          git diff --stat
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Run tests
+        run: |
+          pip install pytest-homeassistant-custom-component
+          pytest -q
+
+      - name: Commit and tag
+        env:
+          V: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A custom_components
+          if ! git diff --cached --quiet; then
+            git commit -m "Release v$V"
+          fi
+          git tag -a "v$V" -m "v$V"
+          git push origin HEAD:${{ github.ref_name }}
+          git push origin "v$V"
+
+      - name: Build zip
+        run: |
+          cd custom_components/heiman_alarm
+          zip -r "$GITHUB_WORKSPACE/heiman_alarm.zip" . -x '__pycache__/*' '*.pyc'
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.version.outputs.version }}
+          NOTES: ${{ inputs.notes }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          {
+            echo '> ⚠️ **Not a safety device. For educational purposes only. Use at your own risk.** Do not rely on this to protect life or property; keep certified, interlinked smoke/CO alarms installed.'
+            echo
+            if [ -n "${NOTES// /}" ]; then echo "$NOTES"; echo; fi
+            echo '**Install / update:** via HACS (custom repository `https://github.com/digitui/heiman-alarm`, type Integration), or download `heiman_alarm.zip` below and unzip it into `config/custom_components/heiman_alarm/`. Restart Home Assistant afterwards.'
+            echo
+            echo '☕ [Buy me a coffee](https://buymeacoffee.com/digitui)'
+          } > notes.md
+          FLAGS=(--title "v$V" --notes-file notes.md --generate-notes --verify-tag)
+          if [ "$PRERELEASE" = "true" ]; then FLAGS+=(--prerelease); fi
+          gh release create "v$V" heiman_alarm.zip "${FLAGS[@]}"
+          echo "### Released v$V 🎉" >> "$GITHUB_STEP_SUMMARY"
